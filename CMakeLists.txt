@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.18)
+project(wire_capture LANGUAGES CXX)
+add_executable(wirepack fixture/wirepack.cc)
+target_compile_features(wirepack PRIVATE cxx_std_17)
+target_compile_options(wirepack PRIVATE -Wall -Wextra -Wpedantic)
