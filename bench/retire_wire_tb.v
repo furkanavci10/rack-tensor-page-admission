@@ -5,10 +5,12 @@ module retire_wire_tb;
     wire received,word_ready;
     wire [2:0] index;
     wire [31:0] digest;
-    bridge_probe dut(clk,reset,valid,word_ready,data,received,digest,index);
+    reg transport_reset=0;
+    bridge_probe dut(clk,reset || transport_reset,valid,word_ready,data,received,digest,index);
     reg [31:0] cmds[0:55], replies[0:55], cap[0:7];
     integer t=0,i,mode,idx=0,rev=24,same_edge=-1,old_refused=-1,new_requested=-1;
     integer lost=0,next_page=-1,resumed=-1,first_commit=-1,host_ack=-1,req=0;
+    integer partial_discarded=0;
     always #8.33 clk=~clk;
     always @(posedge clk) begin
         t=t+1;
@@ -47,6 +49,21 @@ module retire_wire_tb;
             if(n==3) new_requested=t;
         end
     endtask
+    task disconnect_before_final;
+        integer k;
+        begin
+            for(k=0;k<7;k=k+1) begin
+                @(negedge clk); valid=1; data=cmds[24+k];
+            end
+            @(negedge clk); valid=0;
+            if(req!=3 || index!==7) $finish_and_return(7);
+            transport_reset=1;
+            repeat(2) @(negedge clk);
+            if(index!==0 || req!=3) $finish_and_return(8);
+            transport_reset=0;
+            partial_discarded=1;
+        end
+    endtask
     task answer;
         input integer n;
         integer k;
@@ -65,6 +82,7 @@ module retire_wire_tb;
             $finish_and_return(2);
         repeat(2) @(negedge clk); reset=0;
         for(i=0;i<7;i=i+1) begin
+            if(mode==1 && i==3) disconnect_before_final;
             send(i);
             if(mode==2 && i==3) link=0;
             answer(i);
@@ -75,9 +93,10 @@ module retire_wire_tb;
         end
         if(req!=7 || !(same_edge<old_refused && old_refused<new_requested &&
              new_requested<resumed && resumed<host_ack && host_ack<next_page) ||
-             (mode==1 ? (lost!=0 || first_commit<=new_requested) : first_commit!=-1)) $finish_and_return(6);
-        $display("page pipe case=%0d last_half_and_compare=%0d stale_reply=%0d new_release=%0d lost_terminal_words=%0d original_terminal=%0d recovered_terminal=%0d host_ack=%0d new_page_key=%0d",
-            mode,same_edge,old_refused,new_requested,lost,first_commit,resumed,host_ack,next_page);
+             (mode==1 ? (partial_discarded!=1 || lost!=0 || first_commit<=new_requested) :
+                        (partial_discarded!=0 || first_commit!=-1))) $finish_and_return(6);
+        $display("page pipe case=%0d last_half_and_compare=%0d stale_reply=%0d abandoned_before_last=%0d new_release=%0d lost_terminal_words=%0d original_terminal=%0d recovered_terminal=%0d host_ack=%0d new_page_key=%0d",
+            mode,same_edge,old_refused,partial_discarded,new_requested,lost,first_commit,resumed,host_ack,next_page);
         $finish;
     end
 endmodule
