@@ -5,3 +5,5 @@
 `sh bench/run.sh 1` 与 `sh bench/run.sh 2` 复现两种来件。依赖 GCC 12.2、CMake 3.25、Icarus Verilog 11.0 与 Yosys 0.23。编译产生的文件在 `build/`。 `sh bench/probe.sh` 综合原始观测口，检查采样器与无锁存器构建。观察口仅采样原来件字段；现场设备的票据处理、质量结论和终端回执走《设备接口》规定的业务口。
 
 `sh bench/check-bridge.sh 1` 以 C++ 打包命令流生成实际小端的寄存字，Verilog 按 32 位握手查看原串行输入。`sh bench/check-bridge.sh 2` 在旧设备代的半条命令中复位，再发送新命令。原接线检查只看完整八字到达与复位边界，命令的业务决定另由实际设备做出。
+
+sh bench/run-bank-pressure.sh 1 或 2 驱动两算子和单端口读写并检查实际地址访问。sh bench/run-recovery-order.sh 1 或 2 驱动主机提交、旧端的末尾刺激、修订比较所需的外部状态及新代查询，第二种在旧回复期间暂停 USB 链路。外部来件台架不会替实际板回答新的回收事务。
