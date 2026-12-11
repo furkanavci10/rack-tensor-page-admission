@@ -22,11 +22,12 @@ static std::uint32_t crc32(const WordList& packet) {
 }
 
 int main(int argc,char* argv[]) {
-    if (argc!=3) return 2;
+    if (argc!=3 && argc!=4) return 2;
+    const unsigned frames=argc==4 ? std::stoul(argv[3]) : 4;
     std::ifstream in(argv[1]);
     std::ofstream out(argv[2]);
     if (!in || !out) return 3;
-    for (unsigned n=0; n<4; ++n) {
+    for (unsigned n=0; n<frames; ++n) {
         std::uint32_t op=0, flags=0, epoch=0, sequence=0, key=0, index=0;
         std::uint64_t value=0;
         if (!(in>>op>>flags>>epoch>>sequence>>key>>index>>value) ||
