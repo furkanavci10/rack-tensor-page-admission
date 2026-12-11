@@ -28,9 +28,8 @@ module page_crc_pressure_tb;
         end
         if(written) begin
             if(!receive_mask[write_offset] || persisted_mask[write_offset]) $finish_and_return(4);
-            if(write_offset[0]) bank1[32+write_offset]=raw[write_offset] ^
+            bank0[32+write_offset]=raw[write_offset] ^
                 ((mode==2 && write_offset==5)?64'h8000:64'd0);
-            else bank0[32+write_offset]=raw[write_offset];
             persisted_mask[write_offset]=1;
             observed_write=t;
         end
@@ -43,7 +42,7 @@ module page_crc_pressure_tb;
         read_valid<=read_port;
         if(read_port) begin
             if(competing_read || written) $finish_and_return(6);
-            stored_data<=check_offset[0]?bank1[32+check_offset]:bank0[32+check_offset];
+            stored_data<=bank0[32+check_offset];
             check_count=check_count+1;
             last_check=t;
         end
